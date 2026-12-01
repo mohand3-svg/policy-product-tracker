@@ -72,6 +72,14 @@ function saveRows() {
   try { sessionStorage.setItem(STORE_KEY, JSON.stringify(ROWS)); } catch (e) { /* ignore */ }
 }
 const ROWS = loadRows();
+
+// Each row receives a fixed number when it enters the tracker. Filtering,
+// sorting, and re-rendering only change which rows are visible, never this value.
+let nextStaticRowNumber = 1;
+ROWS.forEach((row, index) => {
+  if (!Number.isInteger(row.rowNumber)) row.rowNumber = index + 1;
+  nextStaticRowNumber = Math.max(nextStaticRowNumber, row.rowNumber + 1);
+});
 function loadCustomColumns() {
   try {
     const saved = sessionStorage.getItem(CUSTOM_COLUMNS_KEY);
@@ -486,6 +494,13 @@ function renderRows() {
     tr.dataset.id = r.id;
     if (r.manual) tr.classList.add("manual-row");
 
+    // Excel-style row number. It is deliberately independent of the visible
+    // row index so the value does not change when filters are applied.
+    const tdRowNumber = document.createElement("td");
+    tdRowNumber.className = "row-number";
+    tdRowNumber.textContent = r.rowNumber;
+    tr.appendChild(tdRowNumber);
+
     // checkbox
     const tdc = document.createElement("td");
     tdc.className = "col-check";
@@ -574,7 +589,7 @@ function renderRows() {
   });
 
   wireRowEvents();
-  ensureInlineTableFilters("grid", ["Action", "Create DCR"]);
+  ensureInlineTableFilters("grid", ["#", "Action", "Create DCR"]);
   updateCounts();
   updateTabCounts();
 }
@@ -890,6 +905,7 @@ function makeManualTrackerRow(brand, indication) {
   CUSTOM_COLUMNS.forEach(col => { custom[col.id] = ""; });
   return {
     id: nextManualReqId(),
+    rowNumber: nextStaticRowNumber++,
     steward: "",
     parentPayer: "",
     payer: "",

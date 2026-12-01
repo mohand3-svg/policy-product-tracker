@@ -298,7 +298,7 @@
         });
         wrap.appendChild(button);
         cell.appendChild(wrap);
-      } else if (index === 0) {
+      } else if (th.querySelector('input[type="checkbox"]')) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "inline-clear-all";
