@@ -479,6 +479,7 @@ function renderRows() {
   const trackerContext = currentTrackerContext();
   renderTrackerHeaders(Boolean(trackerContext));
   gridBody.innerHTML = "";
+  updateStewardAssignedFilterCounts();
   const visible = filterRows();
   visible.forEach(r => {
     const tr = document.createElement("tr");
@@ -629,6 +630,7 @@ function buildStewardCell(r) {
       logHistory(r.id, "Steward Assigned", r.steward, sel.value);
       r.steward = sel.value;
       markDirty();
+      updateStewardAssignedFilterCounts();
     });
     td.appendChild(sel);
   } else {
@@ -778,6 +780,7 @@ function filterRows() {
   const bobs = [...document.querySelectorAll(".bob-cb:checked")].map(c => c.value);
   const brands = [...document.querySelectorAll(".brand-cb:checked")].map(c => c.value);
   const indications = [...document.querySelectorAll(".indication-cb:checked")].map(c => c.value);
+  const stewards = [...document.querySelectorAll(".steward-assigned-cb:checked")].map(c => c.value);
   return ROWS.filter(r => {
     const payerOk = payers.length === 0 ? true : payers.includes(r.payer);
     const bobOk = bobs.length === 0 ? true : bobs.includes(r.bob);
@@ -785,8 +788,34 @@ function filterRows() {
     const indicationOk = indications.length === 0
       ? true
       : indications.some(v => String(r.indication || "").toLowerCase().includes(String(v || "").toLowerCase()));
+    const stewardOk = stewards.length === 0 || stewards.some(steward =>
+      steward === "__unassigned__" ? !r.steward : r.steward === steward
+    );
 
-    return payerOk && bobOk && brandOk && indicationOk && matchesView(r, currentView);
+    return payerOk && bobOk && brandOk && indicationOk && stewardOk && matchesView(r, currentView);
+  });
+}
+
+function buildStewardAssignedFilter() {
+  const body = document.getElementById("stewardAssignedFilterBody");
+  if (!body) return;
+  body.innerHTML = "";
+  [...STEWARDS, "__unassigned__"].forEach(steward => {
+    const label = document.createElement("label");
+    const name = steward === "__unassigned__" ? "Unassigned" : steward;
+    label.innerHTML = `<input type="checkbox" class="filter-cb steward-assigned-cb" value="${steward}" /> ${name} <span class="count" data-steward-count="${steward}">0</span>`;
+    body.appendChild(label);
+  });
+  body.addEventListener("change", event => {
+    if (event.target.classList.contains("steward-assigned-cb")) handleTrackerFilterChange(event.target);
+  });
+}
+
+function updateStewardAssignedFilterCounts() {
+  document.querySelectorAll("[data-steward-count]").forEach(el => {
+    const steward = el.dataset.stewardCount;
+    const count = ROWS.filter(r => steward === "__unassigned__" ? !r.steward : r.steward === steward).length;
+    el.textContent = count;
   });
 }
 
@@ -3707,6 +3736,7 @@ document.getElementById("savedTableBody").addEventListener("click", (e) => {
 
 // ============ INIT ============
 renderManualFilterOptions();
+buildStewardAssignedFilter();
 updateCompetitorBrandFilterState();
 renderRows();
 applyMultiResult();
